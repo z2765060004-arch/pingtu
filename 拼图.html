@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>图片拼图工具 · 手机多选优化版</title>
+    <style>
+        :root {
+            --bg: #fdf9f3;
+            --panel-bg: #ffffff;
+            --border: #f0e5d8;
+            --text: #4a3f35;
+            --accent: #f7b8a0;
+            --shadow: 0 4px 12px rgba(200,180,160,0.12);
+            --radius: 18px;
+            --radius-sm: 14px;
+        }
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{
+            font-family:'Nunito','PingFang SC',sans-serif;
+            background:#fefaf5;
+            display:flex;
+            justify-content:center;
+            padding:20px;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .app-wrapper{
+            display:flex;
+            flex-direction:column;
+            gap:20px;
+            width:100%;
+            max-width:1500px;
+        }
+        .app-container{
+            display:flex;
+            gap:20px;
+            width:100%;
+        }
+        .settings-panel{
+            flex:0 0 360px;
+            background:#fff;
+            border-radius:var(--radius);
+            padding:20px;
+            box-shadow:var(--shadow);
+            position:sticky;
+            top:20px;
+            max-height:calc(100vh - 40px);
+            overflow-y:auto;
+            display:flex;
+            flex-direction:column;
+            gap:14px;
+            border:1px solid #f5e6d3;
+            z-index:10;
+        }
+        .setting-group{
+            background:#fffaf5;
+            padding:14px;
+            border-radius:var(--radius-sm);
+            border:1px solid #f5e6d3;
+        }
+        .setting-group h3{
+            font-size:0.95em;
+            color:#6b5b4a;
+            margin-bottom:10px;
+        }
+        .setting-row{
+            display:flex;
+            align-items:center;
+            gap:8px;
+            margin-bottom:6px;
+            flex-wrap:wrap;
+        }
+        .setting-row label{
+            font-size:0.8em;
+            color:#8b7b6b;
+            min-width:45px;
+        }
+        .setting-row input[type="number"],
+        .setting-row input[type="text"]{
+            padding:6px 8px;
+            border:1px solid #f0e5d8;
+            border-radius:8px;
+            font-size:0.85em;
+            width:80px;
+        }
+        .setting-row input[type="range"]{
+            flex:1;
+            accent-color:var(--accent);
+        }
+        .range-val{
+            font-size:0.7em;
+            background:#fff5ef;
+            padding:2px 6px;
+            border-radius:6px;
+            font-weight:700;
+            color:var(--accent);
+        }
+        .btn{
+            padding:8px 14px;
+            border:none;
+            border-radius:20px;
+            cursor:pointer;
+            font-weight:600;
+            font-size:0.8em;
+            background:#fff;
+            color:#c48b6a;
+            border:2px solid #f7d5c2;
+            display:inline-flex;
+            align-items:center;
+            gap:4px;
+            transition:0.2s;
+            user-select:none;
+        }
+        .btn:hover{background:#fff5ef}
+        .btn-export{
+            background:#f7d2b5;
+            color:#fff;
+            border:none;
+            padding:10px 20px;
+        }
+        .btn-batch{
+            background:#fce1b9;
+            color:#5e4b3c;
+            border:none;
+        }
+        .mini-preview{
+            width:100%;
+            min-height:80px;
+            max-height:200px;
+            overflow-y:auto;
+            background:#fffcf7;
+            border-radius:10px;
+            display:flex;
+            flex-wrap:wrap;
+            gap:6px;
+            padding:6px;
+            border:2px dashed #f0e5d8;
+            margin-bottom:6px;
+        }
+        .mini-preview.single-preview{
+            flex-wrap:nowrap;
+            align-items:center;
+            justify-content:center;
+        }
+        .preview-thumb{
+            width:calc(33.333% - 6px);
+            aspect-ratio:9/16;
+            border-radius:6px;
+            overflow:hidden;
+            border:2px solid #fef0e9;
+        }
+        .preview-thumb canvas{
+            width:100%;
+            height:100%;
+        }
+        .preview-panel{
+            flex:1;
+            min-width:300px;
+            background:#fff;
+            border-radius:var(--radius);
+            padding:20px;
+            box-shadow:var(--shadow);
+            position:sticky;
+            top:20px;
+            max-height:calc(100vh - 40px);
+            overflow-y:auto;
+            border:1px solid #f5e6d3;
+            display:flex;
+            flex-direction:column;
+        }
+        .preview-canvas-wrapper{
+            background:#fffcf7;
+            border:2px dashed #f0e5d8;
+            border-radius:10px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            min-height:200px;
+            padding:16px;
+            flex:1;
+        }
+        .preview-canvas-wrapper canvas{
+            max-width:100%;
+            height:auto;
+            display:block;
+        }
+        .bottom-section{
+            width:100%;
+            background:#fff;
+            border-radius:var(--radius);
+            padding:20px;
+            box-shadow:var(--shadow);
+            border:1px solid #f5e6d3;
+        }
+        .image-grid{
+            display:grid;
+            gap:10px;
+        }
+        .img-thumb{
+            aspect-ratio:9/16;
+            border-radius:12px;
+            overflow:hidden;
+            cursor:pointer;
+            border:3px solid #fef0e9;
+            position:relative;
+            transition:0.2s;
+            background:#fffaf5;
+        }
+        .img-thumb.selected{
+            border-color:var(--accent);
+            box-shadow:0 0 0 5px rgba(247,184,160,0.3);
+        }
+        .img-thumb img{
+            width:100%;
+            height:100%;
+            object-fit:cover;
+        }
+        .thumb-index{
+            position:absolute;
+            top:6px;
+            left:6px;
+            font-size:0.7em;
+            color:#fff;
+            background:rgba(0,0,0,0.5);
+            padding:2px 8px;
+            border-radius:10px;
+        }
+        .sticker-badge{
+            position:absolute;
+            bottom:6px;
+            right:6px;
+            background:#fce1b9;
+            color:#5e4b3c;
+            padding:2px 8px;
+            border-radius:10px;
+            font-size:0.7em;
+        }
+        .drop-zone{
+            border:2px dashed #f0d5c0;
+            border-radius:16px;
+            padding:18px;
+            text-align:center;
+            cursor:pointer;
+            background:#fffcf7;
+            transition:0.2s;
+        }
+        .drop-zone.drag-over{
+            background:#fff0e6;
+            border-color:var(--accent);
+        }
+        .drop-zone input{display:none}
+
+        /* 移动端适配 */
+        @media (max-width: 900px) {
+            .app-container { flex-direction: column; }
+            .settings-panel { position: static; max-height: none; width: 100%; }
+            .preview-panel { position: static; max-height: none; min-width: auto; }
+            .preview-canvas-wrapper { min-height: 150px; }
+            .bottom-section .image-grid {
+                grid-template-columns: repeat(2, 1fr) !important;
+            }
+        }
+        @media (max-width: 500px) {
+            body { padding: 10px; }
+            .bottom-section .image-grid {
+                grid-template-columns: repeat(2, 1fr) !important;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="app-wrapper">
+    <div class="app-container">
+        <!-- 左侧设置面板 -->
+        <div class="settings-panel">
+            <div style="font-size:1.2em;font-weight:700;color:#5e4b3c">🧸 拼图小窝</div>
+            <div class="drop-zone" id="dropZone">
+                📁 点击或拖拽导入图片 
+                <input type="file" id="imageFileInput" accept="image/*" multiple>
+            </div>
+            <div style="font-size:0.8em">
+                已导入 <strong id="imageCount">0</strong> 张 
+                <span id="selectedCountDisplay" style="display:none">
+                    | 选中 <strong id="selectedCount">0</strong> 张
+                </span>
+            </div>
+
+            <div class="setting-group">
+                <h3>📐 布局设置</h3>
+                <div class="setting-row">
+                    <label>行×列</label>
+                    <input type="number" id="rowsInput" value="2" min="1" max="20"> ×
+                    <input type="number" id="colsInput" value="3" min="1" max="20">
+                    <button class="btn" id="applyLayoutBtn">应用</button>
+                </div>
+                <small>需要 <strong id="requiredCount">6</strong> 张</small>
+            </div>
+
+            <div class="setting-group">
+                <h3>🔢 序号 
+                    <span id="numberMultiBadge" style="color:var(--accent);font-size:0.7em;display:none">(批量)</span>
+                </h3>
+                <div class="mini-preview" id="numberMiniPreview"><span>👆 选择图片</span></div>
+                <div class="setting-row">
+                    <label>数字</label>
+                    <input type="text" id="numberText" placeholder="如: 1">
+                    <button class="btn" id="autoNumberBtn">自动编号</button>
+                </div>
+                <div class="setting-row">
+                    <label>大小</label>
+                    <input type="range" id="numberSize" min="8" max="200" value="48">
+                    <span class="range-val" id="numberSizeVal">48px</span>
+                </div>
+                <div class="setting-row">
+                    <label>颜色</label>
+                    <input type="color" id="numberColor" value="#FF6B6B">
+                </div>
+                <div class="setting-row">
+                    <label>水平</label>
+                    <input type="range" id="numberX" min="0" max="100" value="5">
+                    <span class="range-val" id="numberXVal">5%</span>
+                </div>
+                <div class="setting-row">
+                    <label>垂直</label>
+                    <input type="range" id="numberY" min="0" max="100" value="8">
+                    <span class="range-val" id="numberYVal">8%</span>
+                </div>
+                <button class="btn" id="clearNumberBtn">清除序号</button>
+            </div>
+
+            <div class="setting-group">
+                <h3>🎀 贴纸 
+                    <span id="stickerMultiBadge" style="color:var(--accent);font-size:0.7em;display:none">(批量)</span>
+                </h3>
+                <div class="mini-preview" id="stickerMiniPreview"><span>👆 选择图片</span></div>
+                <div class="setting-row">
+                    <button class="btn" id="importStickerBtn">📎 导入贴纸</button>
+                    <input type="file" id="stickerFileInput" accept="image/*" style="display:none">
+                    <button class="btn" id="clearStickerBtn">清除贴纸</button>
+                </div>
+                <div class="setting-row">
+                    <label>大小</label>
+                    <input type="range" id="stickerSize" min="5" max="100" value="30">
+                    <span class="range-val" id="stickerSizeVal">30%</span>
+                </div>
+                <div class="setting-row">
+                    <label>水平</label>
+                    <input type="range" id="stickerX" min="0" max="100" value="70">
+                    <span class="range-val" id="stickerXVal">70%</span>
+                </div>
+                <div class="setting-row">
+                    <label>垂直</label>
+                    <input type="range" id="stickerY" min="0" max="100" value="70">
+                    <span class="range-val" id="stickerYVal">70%</span>
+                </div>
+            </div>
+
+            <button class="btn btn-export" id="exportCollageBtn">📥 导出拼图</button>
+            <button class="btn btn-batch" id="batchExportBtn">📦 批量导出单张</button>
+            <div style="font-size:0.7em;color:#aaa;margin-top:8px;text-align:center">
+                导出功能开发中，敬请期待
+            </div>
+        </div>
+
+        <!-- 右侧拼图预览 -->
+        <div class="preview-panel">
+            <h2>📐 拼图预览 <span style="font-size:0.7em;font-weight:400">9:16</span></h2>
+            <div class="preview-canvas-wrapper" id="previewCanvasWrapper">
+                <span id="previewPlaceholder">导入图片后预览</span>
+                <canvas id="mainPreviewCanvas" style="display:none;"></canvas>
+            </div>
+            <div id="previewInfo" style="font-size:0.8em;margin-top:8px;color:#6b5b4a;"></div>
+        </div>
+    </div>
+
+    <!-- 底部图片列表 -->
+    <div class="bottom-section">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <h3 style="flex:1;">🖼️ 导入图片</h3>
+            <div style="font-size:0.75em;color:#888;">手机直接点击多选 · 电脑Ctrl/Shift多选</div>
+            <button class="btn" id="selectAllBtn">全选</button>
+            <button class="btn" id="deselectAllBtn">取消全选</button>
+        </div>
+        <div class="image-grid" id="imageGrid" style="grid-template-columns:repeat(3,1fr)"></div>
+    </div>
+</div>
+
+<script>
+(() => {
+    // ========== 图片缓存 ==========
+    const imageCache = new Map();
+    const stickerCache = new Map();
+
+    // ========== DOM 元素 ==========
+    const imageFileInput = document.getElementById('imageFileInput');
+    const imageCountEl = document.getElementById('imageCount');
+    const selectedCountEl = document.getElementById('selectedCount');
+    const selectedCountDisplay = document.getElementById('selectedCountDisplay');
+    const rowsInput = document.getElementById('rowsInput');
+    const colsInput = document.getElementById('colsInput');
+    const requiredCountEl = document.getElementById('requiredCount');
+    const imageGrid = document.getElementById('imageGrid');
+    const numberText = document.getElementById('numberText');
+    const numberSize = document.getElementById('numberSize');
+    const numberSizeVal = document.getElementById('numberSizeVal');
+    const numberColor = document.getElementById('numberColor');
+    const numberX = document.getElementById('numberX');
+    const numberXVal = document.getElementById('numberXVal');
+    const numberY = document.getElementById('numberY');
+    const numberYVal = document.getElementById('numberYVal');
+    const numberMiniPreview = document.getElementById('numberMiniPreview');
+    const numberMultiBadge = document.getElementById('numberMultiBadge');
+    const stickerMiniPreview = document.getElementById('stickerMiniPreview');
+    const stickerMultiBadge = document.getElementById('stickerMultiBadge');
+    const stickerSize = document.getElementById('stickerSize');
+    const stickerSizeVal = document.getElementById('stickerSizeVal');
+    const stickerX = document.getElementById('stickerX');
+    const stickerXVal = document.getElementById('stickerXVal');
+    const stickerY = document.getElementById('stickerY');
+    const stickerYVal = document.getElementById('stickerYVal');
+    const importStickerBtn = document.getElementById('importStickerBtn');
+    const stickerFileInput = document.getElementById('stickerFileInput');
+    const clearStickerBtn = document.getElementById('clearStickerBtn');
+    const clearNumberBtn = document.getElementById('clearNumberBtn');
+    const autoNumberBtn = document.getElementById('autoNumberBtn');
+    const mainPreviewCanvas = document.getElementById('mainPreviewCanvas');
+    const previewPlaceholder = document.getElementById('previewPlaceholder');
+    const previewInfo = document.getElementById('previewInfo');
+    const exportCollageBtn = document.getElementById('exportCollageBtn');
+    const batchExportBtn = document.getElementById('batchExportBtn');
+    const selectAllBtn = document.getElementById('selectAllBtn');
+    const deselectAllBtn = document.getElementById('deselectAllBtn');
+
+    // ========== 状态 ==========
+    let images = [];
+    let selectedIds = new Set();
+    let lastSelectedIndex = -1;
+    let imageIdCounter = 0;
+    let rows = 2, cols = 3;
+
+    // ========== 检测是否为触摸设备（手机/平板） ==========
+    const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+
+    // ========== 工具函数 ==========
+    function loadImageAndCache(src) {
+        return new Promise(resolve => {
+            if (imageCache.has(src)) return resolve(imageCache.get(src));
+            const img = new Image();
+            img.onload = () => { imageCache.set(src, img); resolve(img); };
+            img.onerror = () => resolve(null);
+            img.src = src;
+        });
+    }
+
+    function loadStickerCache(src) {
+        return new Promise(resolve => {
+            if (!src) return resolve(null);
+            if (stickerCache.has(src)) return resolve(stickerCache.get(src));
+            const img = new Image();
+            img.onload = () => { stickerCache.set(src, img); resolve(img); };
+            img.onerror = () => resolve(null);
+            img.src = src;
+        });
+    }
+
+    function fileToDataURL(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = e => resolve(e.target.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function getSelectedImages() {
+        return images.filter(img => selectedIds.has(img.id));
+    }
+
+    function getDisplayImages() {
+        const sel = getSelectedImages();
+        return sel.length > 0 ? sel : images.slice(0, rows * cols);
+    }
+
+    // ========== 导入文件 ==========
+    async function importFiles(files) {
+        const validFiles = [...files].filter(f => f.type.startsWith('image/'));
+        for (const file of validFiles) {
+            try {
+                const src = await fileToDataURL(file);
+                await loadImageAndCache(src);
+                images.push({
+                    id: imageIdCounter++,
+                    src,
+                    numberText: '',
+                    numberSize: 48,
+                    numberColor: '#FF6B6B',
+                    numberX: 5,
+                    numberY: 8,
+                    stickerSrc: null,
+                    stickerSize: 30,
+                    stickerX: 70,
+                    stickerY: 70
+                });
+            } catch(e) { console.error(e); }
+        }
+        updateAll();
+        if (selectedIds.size === 0 && images.length > 0) {
+            selectImage(images[0].id);
+        }
+    }
+
+    // ========== 选中逻辑（手机默认切换，桌面保留 Ctrl/Shift） ==========
+    function selectImage(id, additive = false, range = false) {
+        // 如果是触摸设备且没有按住修饰键（实际也无法按住），强制切换模式
+        if (isTouchDevice && !additive && !range) {
+            additive = true; // 手机单击 → 切换选中
+        }
+
+        if (range && lastSelectedIndex >= 0) {
+            const idx = images.findIndex(img => img.id === id);
+            if (idx === -1) return;
+            const start = Math.min(lastSelectedIndex, idx);
+            const end = Math.max(lastSelectedIndex, idx);
+            const newSet = new Set(additive ? selectedIds : []);
+            for (let i = start; i <= end; i++) newSet.add(images[i].id);
+            selectedIds = newSet;
+        } else if (additive) {
+            selectedIds.has(id) ? selectedIds.delete(id) : selectedIds.add(id);
+        } else {
+            selectedIds = new Set([id]);
+        }
+
+        lastSelectedIndex = selectedIds.size ? images.findIndex(img => img.id === [...selectedIds].pop()) : -1;
+        updateSettingsFromSelection();
+        updateAllPreviews();
+    }
+
+    function updateSettingsFromSelection() {
+        const sel = getSelectedImages();
+        const count = sel.length;
+        selectedCountDisplay.style.display = count ? 'inline' : 'none';
+        selectedCountEl.textContent = count;
+        numberMultiBadge.style.display = count > 1 ? 'inline' : 'none';
+        stickerMultiBadge.style.display = count > 1 ? 'inline' : 'none';
+
+        if (count === 0) {
+            numberText.value = '';
+            numberSize.value = 48;
+            numberColor.value = '#FF6B6B';
+            numberX.value = 5;
+            numberY.value = 8;
+            stickerSize.value = 30;
+            stickerX.value = 70;
+            stickerY.value = 70;
+            return;
+        }
+
+        const eq = prop => sel.every(img => img[prop] === sel[0][prop]);
+        numberText.value = eq('numberText') ? sel[0].numberText : '';
+        numberSize.value = eq('numberSize') ? sel[0].numberSize : 48;
+        numberSizeVal.textContent = eq('numberSize') ? sel[0].numberSize+'px' : '混合';
+        numberColor.value = eq('numberColor') ? sel[0].numberColor : '#FF6B6B';
+        numberX.value = eq('numberX') ? sel[0].numberX : 5;
+        numberXVal.textContent = eq('numberX') ? sel[0].numberX+'%' : '混合';
+        numberY.value = eq('numberY') ? sel[0].numberY : 8;
+        numberYVal.textContent = eq('numberY') ? sel[0].numberY+'%' : '混合';
+
+        stickerSize.value = eq('stickerSize') ? sel[0].stickerSize : 30;
+        stickerSizeVal.textContent = eq('stickerSize') ? sel[0].stickerSize+'%' : '混合';
+        stickerX.value = eq('stickerX') ? sel[0].stickerX : 70;
+        stickerXVal.textContent = eq('stickerX') ? sel[0].stickerX+'%' : '混合';
+        stickerY.value = eq('stickerY') ? sel[0].stickerY : 70;
+        stickerYVal.textContent = eq('stickerY') ? sel[0].stickerY+'%' : '混合';
+    }
+
+    function applyToSelected(prop, value) {
+        getSelectedImages().forEach(img => img[prop] = value);
+    }
+
+    // ========== 布局更新 ==========
+    function updateLayout() {
+        rows = Math.min(20, Math.max(1, parseInt(rowsInput.value)||2));
+        cols = Math.min(20, Math.max(1, parseInt(colsInput.value)||3));
+        rowsInput.value = rows;
+        colsInput.value = cols;
+        requiredCountEl.textContent = rows * cols;
+        renderThumbnails();
+        updateMainPreview();
+    }
+
+    // ========== 绘制辅助 ==========
+    function drawImageOnCell(ctx, cellX, cellY, cellW, cellH, imgData) {
+        const cachedImg = imageCache.get(imgData.src);
+        if (!cachedImg) return;
+
+        const scale = Math.min(cellW / cachedImg.width, cellH / cachedImg.height);
+        const dw = cachedImg.width * scale;
+        const dh = cachedImg.height * scale;
+        const dx = cellX + (cellW - dw) / 2;
+        const dy = cellY + (cellH - dh) / 2;
+
+        ctx.drawImage(cachedImg, dx, dy, dw, dh);
+
+        if (imgData.numberText) {
+            const fontSize = (imgData.numberSize / 100) * Math.min(dw, dh) * 0.8;
+            const nx = dx + (imgData.numberX / 100) * dw;
+            const ny = dy + (imgData.numberY / 100) * dh;
+            ctx.font = `bold ${fontSize}px "Nunito","PingFang SC",sans-serif`;
+            ctx.fillStyle = imgData.numberColor;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+            ctx.lineWidth = fontSize * 0.14;
+            ctx.strokeText(imgData.numberText, nx, ny);
+            ctx.fillText(imgData.numberText, nx, ny);
+        }
+
+        if (imgData.stickerSrc) {
+            const stickerImg = stickerCache.get(imgData.stickerSrc);
+            if (stickerImg) {
+                const sw = (imgData.stickerSize / 100) * dw;
+                const sh = (stickerImg.height / stickerImg.width) * sw || sw;
+                const sx = dx + (imgData.stickerX / 100) * dw - sw / 2;
+                const sy = dy + (imgData.stickerY / 100) * dh - sh / 2;
+                ctx.drawImage(stickerImg, sx, sy, sw, sh);
+            }
+        }
+    }
+
+    function drawMiniThumb(canvas, imgData) {
+        const ctx = canvas.getContext('2d');
+        const cachedImg = imageCache.get(imgData.src);
+        if (!cachedImg) {
+            loadImageAndCache(imgData.src).then(img => {
+                if (img) drawImageOnCell(ctx, 0, 0, canvas.width, canvas.height, imgData);
+            });
+            return;
+        }
+        drawImageOnCell(ctx, 0, 0, canvas.width, canvas.height, imgData);
+    }
+
+    // ========== 主拼图预览 ==========
+    function updateMainPreview() {
+        const total = rows * cols;
+        const displayImages = getDisplayImages();
+
+        if (!displayImages.length) {
+            mainPreviewCanvas.style.display = 'none';
+            previewPlaceholder.style.display = 'block';
+            previewInfo.textContent = '';
+            return;
+        }
+
+        previewPlaceholder.style.display = 'none';
+        mainPreviewCanvas.style.display = 'block';
+
+        const wrapper = document.getElementById('previewCanvasWrapper');
+        const maxWidth = wrapper.clientWidth - 32;
+        const cellW = maxWidth / cols;
+        const cellH = cellW * 16 / 9;
+        const canvasW = Math.ceil(cols * cellW);
+        const canvasH = Math.ceil(rows * cellH);
+        const dpr = window.devicePixelRatio || 1;
+
+        mainPreviewCanvas.width = canvasW * dpr;
+        mainPreviewCanvas.height = canvasH * dpr;
+        mainPreviewCanvas.style.width = canvasW + 'px';
+        mainPreviewCanvas.style.height = canvasH + 'px';
+
+        const ctx = mainPreviewCanvas.getContext('2d');
+        ctx.setTransform(1,0,0,1,0,0);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, mainPreviewCanvas.width, mainPreviewCanvas.height);
+
+        const cellWp = mainPreviewCanvas.width / cols;
+        const cellHp = mainPreviewCanvas.height / rows;
+
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                const idx = r * cols + c;
+                const cx = c * cellWp;
+                const cy = r * cellHp;
+                if (idx < displayImages.length) {
+                    ctx.save();
+                    ctx.scale(dpr, dpr);
+                    drawImageOnCell(ctx, cx / dpr, cy / dpr, cellWp / dpr, cellHp / dpr, displayImages[idx]);
+                    ctx.restore();
+                } else {
+                    ctx.fillStyle = '#fffcf7';
+                    ctx.fillRect(cx, cy, cellWp, cellHp);
+                }
+            }
+        }
+
+        previewInfo.textContent = `拼图预览：${rows}行×${cols}列 | 显示 ${displayImages.length} 张图`;
+    }
+
+    // ========== 迷你预览 ==========
+    function updateMiniPreviews() {
+        [numberMiniPreview, stickerMiniPreview].forEach(container => {
+            container.innerHTML = '';
+            const sel = getSelectedImages();
+            if (!sel.length) {
+                container.innerHTML = '<span style="color:#aaa;font-size:0.8em;text-align:center;width:100%">👆 选择图片</span>';
+                container.classList.remove('single-preview');
+                return;
+            }
+            if (sel.length === 1) {
+                container.classList.add('single-preview');
+                const canvas = document.createElement('canvas');
+                canvas.width = 160;
+                canvas.height = 160 * 16 / 9;
+                canvas.style.width = '100%';
+                container.appendChild(canvas);
+                drawMiniThumb(canvas, sel[0]);
+            } else {
+                container.classList.remove('single-preview');
+                sel.forEach(img => {
+                    const wrap = document.createElement('div');
+                    wrap.className = 'preview-thumb';
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 80;
+                    canvas.height = 80 * 16 / 9;
+                    wrap.appendChild(canvas);
+                    container.appendChild(wrap);
+                    drawMiniThumb(canvas, img);
+                });
+            }
+        });
+    }
+
+    // ========== 缩略图网格 ==========
+    function renderThumbnails() {
+        imageGrid.innerHTML = '';
+        if (!images.length) {
+            imageGrid.innerHTML = '<div style="text-align:center;padding:20px;color:#aaa">暂无图片</div>';
+            return;
+        }
+        imageGrid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+
+        images.forEach(img => {
+            const div = document.createElement('div');
+            div.className = 'img-thumb' + (selectedIds.has(img.id) ? ' selected' : '');
+            
+            // 移动端与桌面端事件处理
+            div.addEventListener('click', (e) => {
+                e.preventDefault();
+                selectImage(img.id, e.ctrlKey || e.metaKey, e.shiftKey);
+            });
+
+            // 移动端长按预览大图（可选）
+            let pressTimer;
+            div.addEventListener('touchstart', (e) => {
+                pressTimer = setTimeout(() => {
+                    // 长按弹出大图预览（简单使用新窗口打开）
+                    window.open(img.src, '_blank');
+                }, 600);
+            });
+            div.addEventListener('touchend', () => clearTimeout(pressTimer));
+            div.addEventListener('touchmove', () => clearTimeout(pressTimer));
+
+            const imgEl = new Image();
+            imgEl.src = img.src;
+            imgEl.draggable = false; // 避免拖拽
+            div.appendChild(imgEl);
+
+            if (img.numberText) {
+                const badge = document.createElement('span');
+                badge.className = 'thumb-index';
+                badge.textContent = img.numberText;
+                badge.style.backgroundColor = img.numberColor;
+                div.appendChild(badge);
+            }
+            if (img.stickerSrc) {
+                const badge = document.createElement('span');
+                badge.className = 'sticker-badge';
+                badge.textContent = '🎀';
+                div.appendChild(badge);
+            }
+            imageGrid.appendChild(div);
+        });
+    }
+
+    function updateAllPreviews() {
+        updateMiniPreviews();
+        renderThumbnails();
+        updateMainPreview();
+        imageCountEl.textContent = images.length;
+    }
+
+    function updateAll() {
+        updateLayout();
+        updateAllPreviews();
+    }
+
+    // ========== 事件绑定 ==========
+    document.getElementById('applyLayoutBtn').onclick = updateLayout;
+    rowsInput.onchange = updateLayout;
+    colsInput.onchange = updateLayout;
+
+    numberText.oninput = () => { applyToSelected('numberText', numberText.value); updateAllPreviews(); };
+    numberSize.oninput = () => {
+        const v = +numberSize.value;
+        numberSizeVal.textContent = v+'px';
+        applyToSelected('numberSize', v);
+        updateAllPreviews();
+    };
+    numberColor.oninput = () => { applyToSelected('numberColor', numberColor.value); updateAllPreviews(); };
+    numberX.oninput = () => {
+        const v = +numberX.value;
+        numberXVal.textContent = v+'%';
+        applyToSelected('numberX', v);
+        updateAllPreviews();
+    };
+    numberY.oninput = () => {
+        const v = +numberY.value;
+        numberYVal.textContent = v+'%';
+        applyToSelected('numberY', v);
+        updateAllPreviews();
+    };
+    clearNumberBtn.onclick = () => { applyToSelected('numberText', ''); numberText.value=''; updateAllPreviews(); };
+
+    autoNumberBtn.onclick = () => {
+        const sel = getSelectedImages();
+        if (sel.length > 0) {
+            sel.forEach((img, i) => img.numberText = String(i+1));
+        } else {
+            const total = rows * cols;
+            for (let i = 0; i < Math.min(images.length, total); i++) {
+                images[i].numberText = String(i+1);
+            }
+        }
+        updateSettingsFromSelection();
+        updateAllPreviews();
+    };
+
+    importStickerBtn.onclick = () => stickerFileInput.click();
+    stickerFileInput.onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const sel = getSelectedImages();
+        if (!sel.length) { alert('请先选择要添加贴纸的图片'); return; }
+        const src = await fileToDataURL(file);
+        await loadStickerCache(src);
+        sel.forEach(img => img.stickerSrc = src);
+        updateAllPreviews();
+        stickerFileInput.value = '';
+    };
+    clearStickerBtn.onclick = () => { applyToSelected('stickerSrc', null); updateAllPreviews(); };
+    stickerSize.oninput = () => {
+        const v = +stickerSize.value;
+        stickerSizeVal.textContent = v+'%';
+        applyToSelected('stickerSize', v);
+        updateAllPreviews();
+    };
+    stickerX.oninput = () => {
+        const v = +stickerX.value;
+        stickerXVal.textContent = v+'%';
+        applyToSelected('stickerX', v);
+        updateAllPreviews();
+    };
+    stickerY.oninput = () => {
+        const v = +stickerY.value;
+        stickerYVal.textContent = v+'%';
+        applyToSelected('stickerY', v);
+        updateAllPreviews();
+    };
+
+    selectAllBtn.onclick = () => {
+        selectedIds = new Set(images.map(img => img.id));
+        lastSelectedIndex = images.length - 1;
+        updateSettingsFromSelection();
+        updateAllPreviews();
+    };
+    deselectAllBtn.onclick = () => {
+        selectedIds.clear();
+        lastSelectedIndex = -1;
+        updateSettingsFromSelection();
+        updateAllPreviews();
+    };
+
+    // 文件导入
+    document.getElementById('dropZone').onclick = () => imageFileInput.click();
+    imageFileInput.onchange = (e) => {
+        if(e.target.files.length) { importFiles(e.target.files); imageFileInput.value=''; }
+    };
+    const dropZone = document.getElementById('dropZone');
+    dropZone.ondragover = e => { e.preventDefault(); dropZone.classList.add('drag-over'); };
+    dropZone.ondragleave = e => dropZone.classList.remove('drag-over');
+    dropZone.ondrop = e => {
+        e.preventDefault();
+        dropZone.classList.remove('drag-over');
+        if(e.dataTransfer.files.length) importFiles(e.dataTransfer.files);
+    };
+
+    document.querySelector('.bottom-section').ondragover = e => e.preventDefault();
+    document.querySelector('.bottom-section').ondrop = e => {
+        e.preventDefault();
+        if(e.dataTransfer.files.length) importFiles(e.dataTransfer.files);
+    };
+
+    // 导出按钮暂为提示
+    exportCollageBtn.onclick = () => alert('导出拼图功能即将上线');
+    batchExportBtn.onclick = () => alert('批量导出功能即将上线');
+
+    // 窗口大小改变时刷新主预览
+    window.addEventListener('resize', updateMainPreview);
+
+    // 初始化
+    updateAll();
+})();
+</script>
+</body>
+</html>
